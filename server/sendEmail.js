@@ -1,22 +1,36 @@
-import nodemailer from "nodemailer";
-
 export async function sendVerificationEmail({ to, code }) {
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.BREVO_SENDER_EMAIL;
 
-  if (!user || !pass) {
-    throw new Error("SMTP_USER or SMTP_PASS is not configured");
+  if (!apiKey || !senderEmail) {
+    throw new Error("BREVO_API_KEY or BREVO_SENDER_EMAIL is not configured");
   }
 
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: { user, pass },
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
 
-  await transporter.sendMail({
-    from: `"Public Pulse" <${user}>`,
-    to,
-    subject: "Your Public Pulse verification code",
-    html: `<p>Your 6-digit verification code is <strong>${code}</strong>. It expires in 15 minutes.</p>`,
-  });
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": apiKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: "Public Pulse", email: senderEmail },
+        to: [{ email: to }],
+        subject: "Your Public Pulse verification code",
+        htmlContent: `<p>Your 6-digit verification code is <strong>${code}</strong>. It expires in 15 minutes.</p>`,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      throw new Error(`Brevo error (${response.status}): ${errorBody}`);
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
 }
