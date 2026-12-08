@@ -1,0 +1,176 @@
+@import 'tailwindcss';
+
+/* Design tokens: components use these names (brand-*, ink-*), never raw hex. */
+@theme {
+  /* Type: Plus Jakarta Sans (UI/body) · Bricolage Grotesque (headings) · JetBrains Mono (codes) */
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+  --color-ink-900: #0f172a;
+  --color-ink-700: #334155;
+  --color-ink-500: #64748b;
+  --color-ink-300: #cbd5e1;
+  --color-ink-100: #f1f5f9;
+  --color-surface: #f8fafc;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  background: var(--color-surface);
+  color: var(--color-ink-900);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  word-spacing: 0.04em;
+}
+/* Headings get the display face everywhere, tighter tracking at large sizes. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+}
+h1 {
+  letter-spacing: -0.03em;
+}
+/* Numbers line up in KPIs, tables and counters. */
+.tabular-nums,
+table,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Component classes as Tailwind v4 utilities (so they compose and can be overridden). */
+@utility card {
+  @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+}
+@utility input {
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+}
+@utility label {
+  @apply mb-1 block text-sm font-medium text-ink-700;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-brand-700 text-white hover:bg-brand-800;
+}
+@utility btn-secondary {
+  @apply btn border border-slate-300 bg-white text-ink-700 hover:bg-slate-50;
+}
+@utility btn-danger {
+  @apply btn bg-rose-600 text-white hover:bg-rose-700;
+}
+@utility btn-ghost {
+  @apply btn text-ink-700 hover:bg-slate-100;
+}
+
+/* ---- Motion effects (Magic UI / Aceternity-style) ---- */
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.border-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--beam-angle), transparent 70%, var(--color-brand-500) 85%, #a5f3fc 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: beam-spin 5s linear infinite;
+  pointer-events: none;
+}
+@keyframes beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+.marquee-track {
+  animation: marquee linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  animation: aurora 18s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(8%, 6%) scale(1.15);
+  }
+  100% {
+    transform: translate(-6%, -4%) scale(0.95);
+  }
+}
+.route-pulse {
+  animation: route 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes route {
+  from {
+    left: -6rem;
+  }
+  to {
+    left: 100%;
+  }
+}
+.text-shimmer {
+  background: linear-gradient(110deg, var(--color-brand-200) 35%, #ffffff 50%, var(--color-brand-200) 65%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 4s linear infinite;
+}
+.btn-shimmer {
+  background: linear-gradient(110deg, #ffffff 40%, var(--color-brand-100) 50%, #ffffff 60%);
+  background-size: 250% 100%;
+  animation: shimmer 3s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .border-beam,
+  .marquee-track,
+  .aurora-blob,
+  .route-pulse,
+  .text-shimmer,
+  .btn-shimmer {
+    animation: none;
+  }
+}
+
+.leaflet-container {
+  border-radius: 0.75rem;
+  z-index: 0;
+}
