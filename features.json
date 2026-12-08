@@ -1,0 +1,47 @@
+{
+  "_rules": "One entry per phase. Only the `passes` field may change, and only to true when every ACCEPTANCE line for that phase passes. Never delete or reword entries.",
+  "features": [
+    {
+      "id": "P0",
+      "name": "Pitch deck",
+      "acceptance": "docs/ACCEPTANCE.md#p0",
+      "passes": true
+    },
+    {
+      "id": "P1",
+      "name": "Scaffold + harness",
+      "acceptance": "docs/ACCEPTANCE.md#p1",
+      "passes": true
+    },
+    {
+      "id": "P2",
+      "name": "Backend core",
+      "acceptance": "docs/ACCEPTANCE.md#p2",
+      "passes": true
+    },
+    {
+      "id": "P3",
+      "name": "Citizen UI",
+      "acceptance": "docs/ACCEPTANCE.md#p3",
+      "passes": true
+    },
+    {
+      "id": "P4",
+      "name": "Authority + Admin UI",
+      "acceptance": "docs/ACCEPTANCE.md#p4",
+      "passes": true
+    },
+    {
+      "id": "P5",
+      "name": "Analytics + polish",
+      "acceptance": "docs/ACCEPTANCE.md#p5",
+      "passes": true
+    },
+    {
+      "id": "P6",
+      "name": "Supabase Postgres",
+      "acceptance": "docs/ACCEPTANCE.md#p6",
+      "passes": false
+    }
+  ]
+}

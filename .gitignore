@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# claude
+.claude/settings.local.json
+CLAUDE.local.md
+
+# os / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# pitch build artefacts
+pitch/render/
+pitch/build/node_modules/
+pitch/build/render/
+
+# node profile
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+
+# app
+server/uploads/*
+!server/uploads/.gitkeep
+client/dist/

@@ -1,0 +1,17 @@
+{
+  "name": "public-pulse",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Public Pulse: report, rate, track, escalate and resolve public-service issues (Supabase Postgres, Express, React, Node).",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
