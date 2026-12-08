@@ -1,27 +1,22 @@
-export async function sendVerificationEmail({ to, code }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM || "onboarding@resend.dev";
+import nodemailer from "nodemailer";
 
-  if (!apiKey) {
-    throw new Error("RESEND_API_KEY is not configured");
+export async function sendVerificationEmail({ to, code }) {
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+
+  if (!user || !pass) {
+    throw new Error("SMTP_USER or SMTP_PASS is not configured");
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to,
-      subject: "Your Public Pulse verification code",
-      html: `<p>Your 6-digit verification code is <strong>${code}</strong>. It expires in 15 minutes.</p>`,
-    }),
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user, pass },
   });
 
-  if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`Failed to send verification email: ${errorBody}`);
-  }
+  await transporter.sendMail({
+    from: `"Public Pulse" <${user}>`,
+    to,
+    subject: "Your Public Pulse verification code",
+    html: `<p>Your 6-digit verification code is <strong>${code}</strong>. It expires in 15 minutes.</p>`,
+  });
 }
