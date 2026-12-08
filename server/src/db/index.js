@@ -89,6 +89,11 @@ export async function one(text, params) {
 
 export async function migrate(db = current) {
   await db.exec(SCHEMA);
+  await db.exec(`
+    alter table users add column if not exists email_verified boolean not null default false;
+    alter table users add column if not exists verification_code text;
+    alter table users add column if not exists verification_expires_at timestamptz;
+  `);
 }
 
 /** Open, migrate and activate. */
