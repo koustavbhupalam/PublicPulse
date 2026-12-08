@@ -18,6 +18,9 @@ create table if not exists users (
   active        boolean not null default true,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
+  email_verified          boolean not null default false,
+  verification_code       text,
+  verification_expires_at timestamptz,
 );
 create index if not exists users_role_designation_idx on users (role, designation);
 
@@ -142,6 +145,9 @@ alter table users             enable row level security;
 alter table services          enable row level security;
 alter table ratings           enable row level security;
 alter table routing_rules     enable row level security;
+alter table users add column if not exists email_verified boolean not null default false;
+alter table users add column if not exists verification_code text;
+alter table users add column if not exists verification_expires_at timestamptz;
 alter table complaints        enable row level security;
 alter table complaint_updates enable row level security;
 alter table notifications     enable row level security;
