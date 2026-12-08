@@ -22,7 +22,7 @@ services:
           property: connectionString
       - key: GEMINI_API_KEY
         sync: false
-        - key: RESEND_API_KEY
-     sync: false
-   - key: MAIL_FROM
-     value: onboarding@resend.dev
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: onboarding@resend.dev
