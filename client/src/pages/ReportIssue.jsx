@@ -32,6 +32,19 @@ function nearestWard(wards, p) {
   return best?.name || '';
 }
 
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx !== -1 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 // Unsent text fields survive a reload (per user). Photos cannot be stored this way.
 const draftKey = (user) => `pp_report_draft_${user?._id || 'anon'}`;
 function readDraft(user) {
@@ -69,6 +82,7 @@ export default function ReportIssue() {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [visionStatus, setVisionStatus] = useState('');
   const [photos, setPhotos] = useState([]);
   const [form, setForm] = useState(() => {
     const base = emptyForm();
@@ -115,8 +129,38 @@ export default function ReportIssue() {
     writeDraft(user, null);
     setForm(emptyForm());
     setPhotos([]);
+    setVisionStatus('');
     setStep(0);
     setRestored(false);
+  };
+
+  const applyAiSuggestion = (data, { overwriteDescription = false } = {}) => {
+    const validCats = new Set(meta.categories.map((c) => c.key));
+    const validSevs = new Set(meta.severities);
+    setForm((f) => {
+      const nextCat = validCats.has(data.category) ? data.category : f.category;
+      const catChanged = nextCat !== f.category;
+      const matchedCatObj = meta.categories.find((c) => c.key === nextCat);
+      const validSubTypes = new Set(matchedCatObj?.subTypes || []);
+      const nextSubType =
+        typeof data.subType === 'string' && validSubTypes.has(data.subType.trim())
+          ? data.subType.trim()
+          : catChanged
+            ? ''
+            : f.subType;
+      return {
+        ...f,
+        category: nextCat,
+        subType: nextSubType,
+        service: catChanged ? '' : f.service,
+        title: typeof data.title === 'string' && data.title.trim() ? data.title.trim().slice(0, 140) : f.title,
+        description:
+          typeof data.description === 'string' && data.description.trim() && (overwriteDescription || !f.description.trim())
+            ? data.description.trim().slice(0, 3000)
+            : f.description,
+        severity: validSevs.has(data.severity) ? data.severity : f.severity,
+      };
+    });
   };
 
   const suggestWithAi = async () => {
@@ -125,22 +169,31 @@ export default function ReportIssue() {
     setAiBusy(true);
     try {
       const { data } = await api.post('/ai/suggest', { description: desc });
-      const validCats = new Set(meta.categories.map((c) => c.key));
-      const validSevs = new Set(meta.severities);
-      setForm((f) => {
-        const nextCat = validCats.has(data.category) ? data.category : f.category;
-        const catChanged = nextCat !== f.category;
-        return {
-          ...f,
-          category: nextCat,
-          subType: catChanged ? '' : f.subType,
-          service: catChanged ? '' : f.service,
-          title: typeof data.title === 'string' && data.title.trim() ? data.title.trim().slice(0, 140) : f.title,
-          severity: validSevs.has(data.severity) ? data.severity : f.severity,
-        };
-      });
+      applyAiSuggestion(data, { overwriteDescription: false });
       toast.success('AI filled suggested title, severity & service category.');
     } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  const analyzePhotoWithAi = async (photoFile) => {
+    setAiBusy(true);
+    setVisionStatus('Inspecting photo with Gemini Vision…');
+    try {
+      const imageBase64 = await fileToBase64(photoFile);
+      const { data } = await api.post('/ai/analyze-photo', {
+        imageBase64,
+        mimeType: photoFile.type || 'image/jpeg',
+        description: form.description,
+        category: form.category,
+      });
+      applyAiSuggestion(data, { overwriteDescription: !form.description.trim() });
+      setVisionStatus('Auto-filled title, description, severity & category from photo.');
+      toast.success('Gemini Vision analyzed the photo and filled report fields.');
+    } catch (err) {
+      setVisionStatus('');
       toast.error(errMsg(err));
     } finally {
       setAiBusy(false);
@@ -159,10 +212,16 @@ export default function ReportIssue() {
     );
   };
 
-  const addPhotos = (files) => {
-    const list = [...photos, ...Array.from(files)].slice(0, 3);
+  const addPhotos = async (files) => {
+    const incoming = Array.from(files || []);
+    if (!incoming.length) return;
+    const list = [...photos, ...incoming].slice(0, 3);
     if (list.some((f) => f.size > 5 * 1024 * 1024)) return toast.error('Each photo must be under 5 MB.');
+    const hadPhotos = photos.length > 0;
     setPhotos(list);
+    if (!hadPhotos && list[0]) {
+      await analyzePhotoWithAi(list[0]);
+    }
   };
 
   const submit = async () => {
@@ -314,13 +373,19 @@ export default function ReportIssue() {
               </div>
             </div>
             <div>
-              <span className="label">Photo evidence (up to 3)</span>
+              <span className="label">Photo evidence (up to 3 — auto-fills with Gemini Vision)</span>
               <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-8 text-center hover:border-brand-400">
                 <Camera className="h-8 w-8 text-ink-500" />
                 <span className="text-sm font-medium">Click to add photos</span>
-                <span className="text-xs text-ink-500">JPG, PNG or WEBP · max 5 MB each</span>
+                <span className="text-xs text-ink-500">JPG, PNG or WEBP · max 5 MB each · AI reads photo</span>
                 <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
               </label>
+              {visionStatus && (
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-brand-800">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span>{visionStatus}</span>
+                </p>
+              )}
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {previews.map((src, i) => (
                   <div key={src} className="relative">
