@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Camera, Crosshair, ArrowLeft, ArrowRight, Send, X, Check, Pencil, Lock, RotateCcw } from 'lucide-react';
+import { Camera, Crosshair, ArrowLeft, ArrowRight, Send, X, Check, Pencil, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import api, { errMsg } from '../api/client';
 import useFetch from '../hooks/useFetch';
 import { useMeta } from '../context/MetaContext';
@@ -68,6 +68,7 @@ export default function ReportIssue() {
   const [draft] = useState(() => readDraft(user));
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
   const [photos, setPhotos] = useState([]);
   const [form, setForm] = useState(() => {
     const base = emptyForm();
@@ -116,6 +117,34 @@ export default function ReportIssue() {
     setPhotos([]);
     setStep(0);
     setRestored(false);
+  };
+
+  const suggestWithAi = async () => {
+    const desc = form.description.trim();
+    if (!desc) return toast.error('Describe the problem first so AI can suggest details.');
+    setAiBusy(true);
+    try {
+      const { data } = await api.post('/ai/suggest', { description: desc });
+      const validCats = new Set(meta.categories.map((c) => c.key));
+      const validSevs = new Set(meta.severities);
+      setForm((f) => {
+        const nextCat = validCats.has(data.category) ? data.category : f.category;
+        const catChanged = nextCat !== f.category;
+        return {
+          ...f,
+          category: nextCat,
+          subType: catChanged ? '' : f.subType,
+          service: catChanged ? '' : f.service,
+          title: typeof data.title === 'string' && data.title.trim() ? data.title.trim().slice(0, 140) : f.title,
+          severity: validSevs.has(data.severity) ? data.severity : f.severity,
+        };
+      });
+      toast.success('AI filled suggested title, severity & service category.');
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setAiBusy(false);
+    }
   };
 
   const useMyLocation = () => {
@@ -259,6 +288,18 @@ export default function ReportIssue() {
               <div>
                 <label className="label" htmlFor="desc">What is the problem?</label>
                 <textarea id="desc" rows={5} maxLength={3000} className="input" placeholder="Describe what you saw, since when, and who is affected." value={form.description} onChange={(e) => set('description', e.target.value)} />
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    className="btn-secondary px-3 py-1.5 text-xs"
+                    disabled={aiBusy || !form.description.trim()}
+                    onClick={suggestWithAi}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {aiBusy ? 'Asking Gemini AI…' : 'Suggest with Gemini AI'}
+                  </button>
+                  <span className="text-xs text-ink-500">Fills title, severity &amp; service</span>
+                </div>
               </div>
               <div>
                 <span className="label">Severity</span>
